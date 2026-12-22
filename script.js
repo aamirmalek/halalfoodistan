@@ -16,8 +16,11 @@ const QUESTIONS = [
       { value: 'Restaurant', emoji: '🍽️', label: 'Restaurant' },
       { value: 'Food truck', emoji: '🚚', label: 'Food truck' },
       { value: 'Café / Dessert', emoji: '🧁', label: 'Café / Dessert' },
+      { value: 'Product / E-commerce', emoji: '📦', label: 'Product / Brand' },
+      { value: 'UGC / Brand collab', emoji: '🤳', label: 'UGC / Collab' },
       { value: 'Catering', emoji: '🥘', label: 'Catering' },
       { value: 'Grocery / Butcher', emoji: '🛒', label: 'Grocery / Butcher' },
+      { value: 'Retail / Local shop', emoji: '🛍️', label: 'Retail / Shop' },
       { value: 'Other business', emoji: '💼', label: 'Something else' },
     ],
   },
@@ -49,11 +52,13 @@ const QUESTIONS = [
     help: 'Pick as many as you like.',
     options: [
       { value: 'Signature dish', emoji: '🔥', label: 'Signature dish' },
+      { value: 'Product demo / unboxing', emoji: '📦', label: 'Product demo / unboxing' },
+      { value: 'UGC / creator review', emoji: '🤳', label: 'UGC / creator review' },
       { value: 'Food being made', emoji: '👨‍🍳', label: 'Food being made' },
       { value: 'Ambiance & vibe', emoji: '✨', label: 'Ambiance & vibe' },
       { value: "Owner's story", emoji: '🎙️', label: "Owner's story" },
       { value: 'Deal / offer', emoji: '💸', label: 'A deal or offer' },
-      { value: 'New menu / launch', emoji: '🚀', label: 'New menu / launch' },
+      { value: 'New menu / launch', emoji: '🚀', label: 'New launch / drop' },
       { value: 'Customer reactions', emoji: '😋', label: 'Customer reactions' },
       { value: 'Events & catering', emoji: '🎉', label: 'Events & catering' },
     ],
@@ -63,10 +68,10 @@ const QUESTIONS = [
     type: 'fields',
     kicker: 'Brag a little 😎',
     title: "What's the one thing people HAVE to try?",
-    help: 'This could be your signature dish, a secret sauce, or something only you do.',
+    help: 'This could be your signature dish, best-selling product, or something only you do.',
     fields: [
-      { name: 'signatureItem', label: 'Star item', placeholder: 'e.g. Smash burger with house chutney', optional: true },
-      { name: 'whyLove', label: 'Why do customers love you?', placeholder: 'e.g. Family recipe, huge portions, open late…', textarea: true, optional: true },
+      { name: 'signatureItem', label: 'Star dish or product', placeholder: 'e.g. Smash burger, spice blend, skincare kit…', optional: true },
+      { name: 'whyLove', label: 'Why do customers love you?', placeholder: 'e.g. Family recipe, premium ingredients, fast shipping…', textarea: true, optional: true },
     ],
     skip: { label: 'Skip for now', set: {} },
   },
@@ -79,9 +84,9 @@ const QUESTIONS = [
       { value: 'More walk-ins', emoji: '🚶', label: 'More walk-ins', sub: 'Bring people through the door' },
       { value: 'More followers', emoji: '📈', label: 'Grow our page', sub: 'More followers & reach' },
       { value: 'Promote an offer', emoji: '💸', label: 'Promote an offer', sub: 'Deal, combo, or special' },
-      { value: 'Grand opening', emoji: '🎊', label: 'Grand opening', sub: 'Launch a new spot' },
+      { value: 'Grand opening', emoji: '🎊', label: 'Grand opening', sub: 'Launch a new spot or product' },
       { value: 'Build our brand', emoji: '🏆', label: 'Build our brand', sub: 'Look premium & trusted' },
-      { value: 'More orders', emoji: '🛵', label: 'More orders', sub: 'Online, delivery, catering' },
+      { value: 'More orders', emoji: '🛵', label: 'More orders', sub: 'Online, delivery, or product sales' },
     ],
   },
   {
@@ -91,6 +96,7 @@ const QUESTIONS = [
     title: 'What should your video feel like?',
     options: [
       { value: 'Cinematic & premium', emoji: '🎬', label: 'Cinematic', sub: 'Slow, moody, premium' },
+      { value: 'UGC / authentic creator', emoji: '🤳', label: 'UGC / Creator', sub: 'Real, relatable, high-converting' },
       { value: 'Fun & trendy', emoji: '😂', label: 'Fun & trendy', sub: 'Memes, trends, humor' },
       { value: 'Raw street-food', emoji: '🌶️', label: 'Street-food raw', sub: 'Sizzle, flames, real' },
       { value: 'Warm & family', emoji: '🏡', label: 'Warm & family', sub: 'Heart, story, community' },
@@ -106,6 +112,8 @@ const QUESTIONS = [
     help: 'Pick everything you’re interested in.',
     options: [
       { value: 'Reels / short videos', emoji: '🎥', label: 'Reels / short videos' },
+      { value: 'UGC (User-Generated Content)', emoji: '🤳', label: 'UGC content' },
+      { value: 'Product videos & promos', emoji: '📦', label: 'Product videos' },
       { value: 'Food review visit', emoji: '🍽️', label: 'Food review visit' },
       { value: 'Photography', emoji: '📸', label: 'Photography' },
       { value: 'Social media management', emoji: '📱', label: 'Managing our socials' },
@@ -393,12 +401,13 @@ function packageFor(a) {
 }
 
 function videoIdea(a) {
-  const star = a.signatureItem || (a.highlights || [])[0] || 'your best dish';
+  const star = a.signatureItem || (a.highlights || [])[0] || 'your star item';
   const vibes = {
     'Cinematic & premium': `a slow-motion cinematic reel of ${star}, with moody lighting and a premium finish`,
+    'UGC / authentic creator': `a relatable creator-style UGC video unboxing, trying, and recommending ${star}`,
     'Fun & trendy': `a trending-audio reel with a funny hook, ending on a close-up of ${star}`,
     'Raw street-food': `a sizzling, no-filter street-food reel: flames, sauce drips and ${star} up close`,
-    'Warm & family': `a heartfelt story reel: the owner, the family recipe and ${star}`,
+    'Warm & family': `a heartfelt story reel: the owner, the story behind the brand, and ${star}`,
     'Fast-paced ASMR': `a 15-second ASMR reel with quick cuts, crunchy sounds and ${star}`,
   };
   const base = vibes[a.vibe] || `a scroll-stopping reel built around ${star}`;
