@@ -512,7 +512,6 @@ function confetti() {
 backBtn.addEventListener('click', () => go(-1));
 
 function init() {
-  document.getElementById('year').textContent = new Date().getFullYear();
   quizBody.dataset.focus = '0';
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
