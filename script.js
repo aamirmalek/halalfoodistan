@@ -30,8 +30,8 @@ const QUESTIONS = [
     kicker: 'Nice to meet you',
     title: "What's your business called?",
     fields: [
-      { name: 'businessName', label: 'Business name', placeholder: 'e.g. Kabab King', required: true, autocomplete: 'organization' },
-      { name: 'location', label: 'City / area', placeholder: 'e.g. Richardson, TX', optional: true },
+      { name: 'businessName', label: 'Business name', placeholder: "e.g. Dave's Hot Chicken", required: true, autocomplete: 'organization' },
+      { name: 'location', label: 'City / area', placeholder: 'e.g. Dallas, TX', optional: true },
     ],
     twoCol: true,
   },
@@ -229,7 +229,7 @@ function render() {
       const input = f.textarea
         ? `<textarea ${attrs} rows="3">${val}</textarea>`
         : `<input type="${f.type || 'text'}" ${attrs} value="${val}" ${f.type === 'tel' ? 'inputmode="tel"' : ''} />`;
-      html += `<label class="field" for="f-${f.name}">${esc(f.label)}${tag}
+      html += `<label class="field" for="f-${f.name}"><span>${esc(f.label)}${tag}</span>
         ${f.prefix ? `<div class="input-prefix"><span>${f.prefix}</span>${input}</div>` : input}
         <span class="err" data-err="${f.name}"></span></label>`;
     });
