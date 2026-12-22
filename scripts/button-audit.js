@@ -8,8 +8,10 @@ const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const js = fs.readFileSync(path.join(root, 'script.js'), 'utf8');
 
 const controls = [
-  { name: 'Email link', ok: html.includes('href="mailto:sale@halalfoodistan.com"') },
+  { name: 'Email link', ok: html.includes('href="mailto:info@halalfoodistan.com"') },
   { name: 'Instagram link', ok: html.includes('https://www.instagram.com/halal_foodistan/') },
+  { name: 'TikTok link', ok: html.includes('https://www.tiktok.com/@halal_foodistan') },
+  { name: 'YouTube link', ok: html.includes('https://www.youtube.com/@halal_foodistan') },
   { name: 'Hero CTA to quiz', ok: html.includes('href="#brief"') },
   { name: 'Quiz container', ok: html.includes('id="quizBody"') },
   { name: 'Back button', ok: html.includes('id="quizBack"') && js.includes("backBtn.addEventListener('click'") },

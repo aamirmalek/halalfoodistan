@@ -22,7 +22,7 @@ Use this skill to keep the Halal Foodistan site aligned with the current brand d
    - Keep contact details visible and easy to act on.
 
 3. Preserve working contact paths.
-   - `mailto:sale@halalfoodistan.com`
+   - `mailto:info@halalfoodistan.com`
    - Instagram DM link to `https://www.instagram.com/halal_foodistan/`
    - Lead form submission endpoint and backend email routing
 

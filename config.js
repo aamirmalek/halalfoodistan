@@ -1,5 +1,5 @@
 window.FORM_CONFIG = {
   apiUrl: '/submit.php',
-  recipientEmail: 'sale@halalfoodistan.com',
+  recipientEmail: 'info@halalfoodistan.com',
   sheetName: 'Leads'
 };

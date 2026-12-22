@@ -14,7 +14,7 @@ const cases = [
   ['123123', false, isValidPhone('123123')],
   ['2145550123', true, isValidPhone('2145550123')],
   ['bad-email', false, isValidEmail('bad-email')],
-  ['sale@halalfoodistan.com', true, isValidEmail('sale@halalfoodistan.com')],
+  ['info@halalfoodistan.com', true, isValidEmail('info@halalfoodistan.com')],
 ];
 
 console.log('VALIDATION_AUDIT');

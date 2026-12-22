@@ -1,6 +1,6 @@
 # Halal Foodistan – One-Page Site & Video Brief
 
-A one-page website for Halal Foodistan's Instagram audience. It includes:
+A one-page website for Halal Foodistan's Instagram, TikTok and YouTube audience. It includes:
 
 - Hero, services and "how it works" sections explaining what we do
 - A fun, one-question-at-a-time questionnaire (mostly taps) that collects a video brief:

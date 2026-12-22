@@ -19,7 +19,7 @@ function field($data, $key) {
     return trim(strip_tags((string) $value));
 }
 
-$to = 'sale@halalfoodistan.com';
+$to = 'info@halalfoodistan.com';
 $business = field($data, 'businessName') ?: 'Unknown Business';
 $subject = 'New Video Brief - ' . preg_replace('/[\r\n]+/', ' ', $business);
 
