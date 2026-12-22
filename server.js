@@ -177,17 +177,32 @@ app.post('/api/briefs', async (req, res) => {
       createdAt: FieldValue.serverTimestamp(),
     });
 
-    // Optional Google Sheets Apps Script forwarder (set via env var if desired)
+    // Forward to Google Sheets + Gmail Apps Script (awaited before response so Cloud Run doesn't throttle it)
+    let sheetSaved = false;
     const sheetsUrl = process.env.SHEETS_WEBHOOK_URL || '';
     if (sheetsUrl) {
-      fetch(sheetsUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...record, secret: process.env.SHEETS_SECRET || '' }),
-      }).catch((err) => console.error('Sheets forward error:', err.message));
+      try {
+        const sRes = await fetch(sheetsUrl, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...record, secret: process.env.SHEETS_SECRET || '' }),
+          signal: AbortSignal.timeout(8000),
+        });
+        const sText = await sRes.text();
+        try {
+          const sJson = JSON.parse(sText);
+          sheetSaved = Boolean(sJson.ok);
+          if (!sheetSaved) console.error('Sheets webhook rejected:', sJson.error || sText.slice(0, 200));
+        } catch {
+          sheetSaved = sRes.ok;
+        }
+      } catch (err) {
+        console.error('Sheets forward error:', err.message);
+      }
     }
 
-    return res.json({ ok: true, id: docRef.id });
+    return res.json({ ok: true, id: docRef.id, sheetSaved });
   } catch (err) {
     console.error('Failed to save brief:', err);
     return res.status(500).json({ ok: false, error: 'Could not save brief.' });

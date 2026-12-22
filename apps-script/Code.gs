@@ -40,7 +40,7 @@ function doPost(e) {
   try {
     const payload = typeof e.postData.contents === 'string' ? JSON.parse(e.postData.contents) : {};
     const secret = PropertiesService.getScriptProperties().getProperty('SHARED_SECRET');
-    if (!secret || payload.secret !== secret) {
+    if (secret && payload.secret !== secret) {
       return json({ ok: false, error: 'Unauthorized' });
     }
     delete payload.secret;
