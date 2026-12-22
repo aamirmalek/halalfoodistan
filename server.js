@@ -1,5 +1,6 @@
 const path = require('path');
 const fs = require('fs');
+const dns = require('dns').promises;
 const express = require('express');
 const admin = require('firebase-admin');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
@@ -55,6 +56,54 @@ const cleanList = (v, maxItems = 12, maxLen = 100) =>
         .filter(Boolean)
     : [];
 
+function validatePhone(phone) {
+  const raw = String(phone || '').trim();
+  if (!raw) return 'Phone number is required.';
+  if (/[a-zA-Z]/.test(raw) || !/^[+\d()\s.-]+$/.test(raw)) {
+    return 'Please enter a valid phone number.';
+  }
+  const digits = raw.replace(/\D/g, '');
+  if (digits.length < 10 || digits.length > 15) {
+    return 'Please enter a valid 10–15 digit phone number.';
+  }
+  if (/^(\d)\1+$/.test(digits)) return 'Please enter a real phone number.';
+  const local = digits.length === 11 && digits.startsWith('1') ? digits.slice(1) : digits;
+  if (local === '1234567890' || local === '0123456789' || local === '9876543210') {
+    return 'Please enter a real phone number.';
+  }
+  if (local.length === 10 && (/^[01]/.test(local) || /^[01]/.test(local.slice(3)))) {
+    return 'Please enter a valid US/Canada phone number (check the area code).';
+  }
+  return '';
+}
+
+async function validateEmailWithDns(email) {
+  const v = String(email || '').trim().toLowerCase();
+  if (!v) return 'Email address is required.';
+  if (v.length > 320 || /\s/.test(v) || v.includes('..')) {
+    return 'Please enter a valid email address.';
+  }
+  if (!/^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(v)) {
+    return 'Please enter a valid email address (e.g. name@domain.com).';
+  }
+  const domain = v.split('@')[1];
+  try {
+    const mx = await Promise.race([
+      dns.resolveMx(domain),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('DNS_TIMEOUT')), 2500)),
+    ]);
+    if (!Array.isArray(mx) || mx.length === 0) {
+      return `The email domain "@${domain}" does not appear to accept email. Please double-check it.`;
+    }
+  } catch (err) {
+    if (err && (err.code === 'ENOTFOUND' || err.code === 'ENODATA' || err.code === 'NXDOMAIN')) {
+      return `The email domain "@${domain}" could not be found. Please double-check your email.`;
+    }
+    // On transient DNS timeout/network errors, allow valid syntax through rather than blocking real leads
+  }
+  return '';
+}
+
 app.post('/api/briefs', async (req, res) => {
   const origin = req.get('origin') || '';
   const host = (req.get('host') || '').replace(/:\d+$/, '');
@@ -97,7 +146,10 @@ app.post('/api/briefs', async (req, res) => {
     timeline: cleanStr(body.timeline, 100),
     contactName: cleanStr(body.contactName, 200),
     phone: cleanStr(body.phone, 40),
-    email: cleanStr(body.email, 320),
+    email: cleanStr(body.email, 320).toLowerCase(),
+    contactDate: cleanStr(body.contactDate, 30),
+    contactTime: cleanStr(body.contactTime, 30),
+    bestTimeToReach: cleanStr(body.bestTimeToReach, 100),
     contactMethod: cleanStr(body.contactMethod, 50),
     notes: cleanStr(body.notes, 1000),
     leadScore: Math.max(0, Math.min(100, Number(body.leadScore) || 0)),
@@ -107,8 +159,16 @@ app.post('/api/briefs', async (req, res) => {
     submittedAt: cleanStr(body.submittedAt, 50) || new Date().toISOString(),
   };
 
-  if (!record.contactName || record.phone.replace(/\D/g, '').length < 10) {
-    return res.status(400).json({ ok: false, error: 'Missing contact details.' });
+  if (!record.contactName) {
+    return res.status(400).json({ ok: false, field: 'contactName', error: 'Your name is required.' });
+  }
+  const phoneMsg = validatePhone(record.phone);
+  if (phoneMsg) {
+    return res.status(400).json({ ok: false, field: 'phone', error: phoneMsg });
+  }
+  const emailMsg = await validateEmailWithDns(record.email);
+  if (emailMsg) {
+    return res.status(400).json({ ok: false, field: 'email', error: emailMsg });
   }
 
   try {

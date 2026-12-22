@@ -143,7 +143,9 @@ const QUESTIONS = [
     fields: [
       { name: 'contactName', label: 'Your name', placeholder: 'First name is fine', required: true, autocomplete: 'name' },
       { name: 'phone', label: 'Phone / WhatsApp', placeholder: '(214) 555-0123', type: 'tel', required: true, autocomplete: 'tel', validate: 'phone' },
-      { name: 'email', label: 'Email', placeholder: 'you@business.com', type: 'email', optional: true, autocomplete: 'email', validate: 'email' },
+      { name: 'email', label: 'Email', placeholder: 'you@business.com', type: 'email', required: true, autocomplete: 'email', validate: 'email' },
+      { name: 'contactDate', label: 'Best date to reach you', type: 'date', optional: true, half: true },
+      { name: 'contactTime', label: 'Best time to reach you', type: 'time', optional: true, half: true },
       { name: 'notes', label: 'Anything else?', placeholder: 'Ideas, dates, questions…', textarea: true, optional: true },
     ],
     chips: {
@@ -168,17 +170,67 @@ const resumeNotice = document.getElementById('resumeNotice');
 let answers = {};
 let index = 0;
 let finished = false;
+let startedAt = Date.now();
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+const EMAIL_TYPOS = {
+  'gmial.com': 'gmail.com',
+  'gmal.com': 'gmail.com',
+  'gamil.com': 'gmail.com',
+  'gmail.co': 'gmail.com',
+  'gnail.com': 'gmail.com',
+  'yaho.com': 'yahoo.com',
+  'yahooo.com': 'yahoo.com',
+  'yahoo.co': 'yahoo.com',
+  'hotmial.com': 'hotmail.com',
+  'hotmal.com': 'hotmail.com',
+  'outlok.com': 'outlook.com',
+  'icloud.co': 'icloud.com',
+};
+
+function phoneError(phone) {
+  const raw = String(phone || '').trim();
+  if (!raw) return 'Phone number is required.';
+  if (/[a-zA-Z]/.test(raw)) return 'Phone number cannot contain letters.';
+  if (!/^[+\d()\s.-]+$/.test(raw)) return 'Please enter a valid phone number.';
+  const digits = raw.replace(/\D/g, '');
+  if (digits.length < 10 || digits.length > 15) {
+    return 'Please enter a valid 10–15 digit phone number.';
+  }
+  if (/^(\d)\1+$/.test(digits)) return 'Please enter a real phone number.';
+  const local = digits.length === 11 && digits.startsWith('1') ? digits.slice(1) : digits;
+  if (local === '1234567890' || local === '0123456789' || local === '9876543210') {
+    return 'Please enter a real phone number.';
+  }
+  if (local.length === 10 && (/^[01]/.test(local) || /^[01]/.test(local.slice(3)))) {
+    return 'Please enter a valid US/Canada phone number (check the area code).';
+  }
+  return '';
+}
+
+function emailError(email) {
+  const v = String(email || '').trim().toLowerCase();
+  if (!v) return 'Email address is required.';
+  if (v.length > 320 || /\s/.test(v) || v.includes('..')) {
+    return 'Please enter a valid email address.';
+  }
+  if (!/^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(v)) {
+    return 'Please enter a valid email address (e.g. name@domain.com).';
+  }
+  const domain = v.split('@')[1];
+  if (EMAIL_TYPOS[domain]) {
+    return `Did you mean @${EMAIL_TYPOS[domain]}?`;
+  }
+  return '';
+}
+
 function isValidPhone(phone) {
-  const digits = String(phone || '').replace(/\D/g, '');
-  return digits.length >= 10 && digits.length <= 15;
+  return !phoneError(phone);
 }
 function isValidEmail(email) {
-  const v = String(email || '').trim();
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) && !v.includes('..');
+  return !emailError(email);
 }
 
 function save() {
@@ -221,15 +273,19 @@ function render() {
   }
 
   if (q.type === 'fields') {
-    html += `<div class="fields${q.twoCol ? ' two' : ''}">`;
+    const hasHalf = q.fields.some((f) => f.half);
+    const today = new Date().toISOString().slice(0, 10);
+    html += `<div class="fields${q.twoCol || hasHalf ? ' two' : ''}">`;
     q.fields.forEach((f) => {
       const val = esc(answers[f.name] && answers[f.name] !== 'None yet' ? answers[f.name] : '');
       const tag = f.optional ? ' <span class="opt-tag">(optional)</span>' : '';
-      const attrs = `name="${f.name}" id="f-${f.name}" placeholder="${esc(f.placeholder || '')}" ${f.autocomplete ? `autocomplete="${f.autocomplete}"` : ''}`;
+      const minAttr = f.type === 'date' ? ` min="${today}"` : '';
+      const attrs = `name="${f.name}" id="f-${f.name}" placeholder="${esc(f.placeholder || '')}" ${f.autocomplete ? `autocomplete="${f.autocomplete}"` : ''}${minAttr}`;
       const input = f.textarea
         ? `<textarea ${attrs} rows="3">${val}</textarea>`
         : `<input type="${f.type || 'text'}" ${attrs} value="${val}" ${f.type === 'tel' ? 'inputmode="tel"' : ''} />`;
-      html += `<label class="field" for="f-${f.name}"><span>${esc(f.label)}${tag}</span>
+      const spanClass = hasHalf && !f.half ? ' field-full' : '';
+      html += `<label class="field${spanClass}" for="f-${f.name}"><span>${esc(f.label)}${tag}</span>
         ${f.prefix ? `<div class="input-prefix"><span>${f.prefix}</span>${input}</div>` : input}
         <span class="err" data-err="${f.name}"></span></label>`;
     });
@@ -295,12 +351,24 @@ function bind(q) {
   });
 
   quizBody.querySelectorAll('input, textarea').forEach((el) => {
+    const fieldDef = (q.fields || []).find((f) => f.name === el.name);
     el.addEventListener('input', () => {
       answers[el.name] = el.value.trim();
       el.closest('.field').classList.remove('error');
       quizBody.querySelector(`[data-err="${el.name}"]`).textContent = '';
       save();
     });
+    if (fieldDef && (fieldDef.validate === 'phone' || fieldDef.validate === 'email')) {
+      el.addEventListener('blur', () => {
+        const v = el.value.trim();
+        if (!v && !fieldDef.required) return;
+        const msg = fieldDef.validate === 'phone' ? phoneError(v) : emailError(v);
+        if (msg) {
+          el.closest('.field').classList.add('error');
+          quizBody.querySelector(`[data-err="${el.name}"]`).textContent = msg;
+        }
+      });
+    }
     if (el.tagName === 'INPUT') {
       el.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
@@ -340,9 +408,13 @@ function validate(q) {
     const v = el.value.trim();
     answers[f.name] = f.prefix ? v.replace(/^@+/, '') : v;
     let msg = '';
-    if (f.required && !v) msg = 'We need this one 🙏';
-    else if (v && f.validate === 'phone' && !isValidPhone(v)) msg = 'Please enter a valid phone number (10+ digits).';
-    else if (v && f.validate === 'email' && !isValidEmail(v)) msg = 'Please double-check this email.';
+    if (f.validate === 'phone') {
+      if (f.required || v) msg = phoneError(v);
+    } else if (f.validate === 'email') {
+      if (f.required || v) msg = emailError(v);
+    } else if (f.required && !v) {
+      msg = 'We need this one 🙏';
+    }
     if (msg) {
       ok = false;
       el.closest('.field').classList.add('error');
@@ -422,13 +494,33 @@ function videoIdea(a) {
   return `${base}, ${goals[a.goal] || 'made to get people talking'}.`;
 }
 
+function formatBestTime(dateStr, timeStr) {
+  const parts = [];
+  if (dateStr) parts.push(dateStr);
+  if (timeStr) {
+    const [h, m] = timeStr.split(':').map(Number);
+    if (!Number.isNaN(h) && !Number.isNaN(m)) {
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      const hr = h % 12 || 12;
+      parts.push(`${hr}:${String(m).padStart(2, '0')} ${ampm}`);
+    } else {
+      parts.push(timeStr);
+    }
+  }
+  return parts.join(' at ');
+}
+
 async function submit() {
   const btn = document.getElementById('nextBtn');
+  const qError = document.getElementById('qError');
   btn.disabled = true;
-  btn.textContent = 'Sending… 🚀';
+  btn.textContent = 'Verifying & sending… 🚀';
+  if (qError) qError.textContent = '';
 
+  const bestTimeToReach = formatBestTime(answers.contactDate, answers.contactTime);
   const payload = {
     ...answers,
+    bestTimeToReach,
     highlights: answers.highlights || [],
     services: answers.services || [],
     leadScore: leadScore(answers),
@@ -449,6 +541,23 @@ async function submit() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
+      if (res.status === 400) {
+        const body = await res.json().catch(() => ({}));
+        btn.disabled = false;
+        btn.textContent = 'Get my video plan 🎬';
+        if (body.field) {
+          const el = quizBody.querySelector(`[name="${body.field}"]`);
+          const errEl = quizBody.querySelector(`[data-err="${body.field}"]`);
+          if (el) {
+            el.closest('.field')?.classList.add('error');
+            el.focus();
+          }
+          if (errEl) errEl.textContent = body.error || 'Please check this field.';
+        } else if (qError) {
+          qError.textContent = body.error || 'Please double-check your contact details.';
+        }
+        return;
+      }
       sent = res.ok;
     } catch (e) {
       console.error('Submission failed', e);
@@ -469,7 +578,7 @@ function showDone(p, sent) {
       <div class="done-emoji">🎉</div>
       <h3 class="q-title">You're all set, ${esc(p.contactName || 'friend')}!</h3>
       <p class="q-help">We'll check out ${p.instagram && p.instagram !== 'None yet' ? '@' + esc(p.instagram) : 'your business'} and reach out
-        ${p.contactMethod ? 'by ' + esc(p.contactMethod) : 'soon'} with your video plan.</p>
+        ${p.contactMethod ? 'by ' + esc(p.contactMethod) : 'soon'}${p.bestTimeToReach ? ' (' + esc(p.bestTimeToReach) + ')' : ''} with your video plan.</p>
       <div class="brief-card">
         <h3>📝 Your video brief</h3>
         <dl style="margin:0">
@@ -482,6 +591,7 @@ function showDone(p, sent) {
           ${row('Style', p.vibe)}
           ${row('Services', p.services)}
           ${row('Timeline', p.timeline)}
+          ${row('Best time', p.bestTimeToReach)}
         </dl>
         <div class="idea"><strong>💡 First idea:</strong> ${esc(p.videoIdea)}</div>
       </div>

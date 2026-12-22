@@ -61,7 +61,7 @@ $hits[] = $now;
 
 // 6. Keep only known fields, with length limits.
 $allowed = ['businessType', 'businessName', 'location', 'instagram', 'highlights', 'signatureItem', 'whyLove',
-    'goal', 'vibe', 'services', 'timeline', 'contactName', 'phone', 'email', 'contactMethod', 'notes',
+    'goal', 'vibe', 'services', 'timeline', 'contactName', 'phone', 'email', 'contactDate', 'contactTime', 'bestTimeToReach', 'contactMethod', 'notes',
     'leadScore', 'recommendation', 'videoIdea', 'source', 'submittedAt'];
 $clean = [];
 foreach ($allowed as $key) {
@@ -105,6 +105,7 @@ $rows = [
     'Contact Name'     => 'contactName',
     'Phone'            => 'phone',
     'Email'            => 'email',
+    'Best Time To Reach' => 'bestTimeToReach',
     'Preferred Contact'=> 'contactMethod',
     'Notes'            => 'notes',
     'Lead Score'       => 'leadScore',

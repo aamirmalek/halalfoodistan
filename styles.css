@@ -305,6 +305,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 32px); }
 
 .fields { display: grid; gap: 14px; }
 .fields.two { grid-template-columns: 1fr 1fr; }
+.fields.two .field-full { grid-column: 1 / -1; }
 .fields.two .field { white-space: nowrap; }
 .field { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 0.92rem; }
 .field .opt-tag { color: var(--dim); font-weight: 500; }

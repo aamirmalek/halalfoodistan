@@ -18,6 +18,7 @@ const COLUMNS = [
   ['Contact Name', 'contactName'],
   ['Phone', 'phone'],
   ['Email', 'email'],
+  ['Best Time To Reach', 'bestTimeToReach'],
   ['Preferred Contact', 'contactMethod'],
   ['Notes', 'notes'],
   ['Lead Score', 'leadScore'],
