@@ -1,323 +1,538 @@
-const STORAGE_KEY = 'halal-foodistan-lead-progress';
-const steps = Array.from(document.querySelectorAll('.step'));
-const form = document.getElementById('leadForm');
-const thankYou = document.getElementById('thankYou');
-const progressBar = document.getElementById('progressBar');
+/* Halal Foodistan – one-question-at-a-time video brief quiz */
+
+const STORAGE_KEY = 'halal-foodistan-video-brief-v2';
+
+// ---------------------------------------------------------------------------
+// Questions. Edit this list to change the quiz – the UI is generated from it.
+// type: 'single' (tap one, auto-advances) | 'multi' (tap many) | 'fields' (inputs)
+// ---------------------------------------------------------------------------
+const QUESTIONS = [
+  {
+    id: 'businessType',
+    type: 'single',
+    kicker: "Let's start easy 👋",
+    title: 'What kind of business do you run?',
+    options: [
+      { value: 'Restaurant', emoji: '🍽️', label: 'Restaurant' },
+      { value: 'Food truck', emoji: '🚚', label: 'Food truck' },
+      { value: 'Café / Dessert', emoji: '🧁', label: 'Café / Dessert' },
+      { value: 'Catering', emoji: '🥘', label: 'Catering' },
+      { value: 'Grocery / Butcher', emoji: '🛒', label: 'Grocery / Butcher' },
+      { value: 'Other business', emoji: '💼', label: 'Something else' },
+    ],
+  },
+  {
+    id: 'basics',
+    type: 'fields',
+    kicker: 'Nice to meet you',
+    title: "What's your business called?",
+    fields: [
+      { name: 'businessName', label: 'Business name', placeholder: 'e.g. Kabab King', required: true, autocomplete: 'organization' },
+      { name: 'location', label: 'City / area', placeholder: 'e.g. Richardson, TX', optional: true },
+    ],
+    twoCol: true,
+  },
+  {
+    id: 'instagram',
+    type: 'fields',
+    kicker: 'Time to check out your page 👀',
+    title: (a) => `What's ${a.businessName ? a.businessName + "'s" : 'your'} Instagram?`,
+    help: "We'll look at it before we plan your video.",
+    fields: [{ name: 'instagram', label: 'Instagram handle', placeholder: 'yourbusiness', prefix: '@', required: true }],
+    skip: { label: "We don't have one yet", set: { instagram: 'None yet' } },
+  },
+  {
+    id: 'highlights',
+    type: 'multi',
+    kicker: 'The fun part 🎬',
+    title: 'What should people see in your video?',
+    help: 'Pick as many as you like.',
+    options: [
+      { value: 'Signature dish', emoji: '🔥', label: 'Signature dish' },
+      { value: 'Food being made', emoji: '👨‍🍳', label: 'Food being made' },
+      { value: 'Ambiance & vibe', emoji: '✨', label: 'Ambiance & vibe' },
+      { value: "Owner's story", emoji: '🎙️', label: "Owner's story" },
+      { value: 'Deal / offer', emoji: '💸', label: 'A deal or offer' },
+      { value: 'New menu / launch', emoji: '🚀', label: 'New menu / launch' },
+      { value: 'Customer reactions', emoji: '😋', label: 'Customer reactions' },
+      { value: 'Events & catering', emoji: '🎉', label: 'Events & catering' },
+    ],
+  },
+  {
+    id: 'star',
+    type: 'fields',
+    kicker: 'Brag a little 😎',
+    title: "What's the one thing people HAVE to try?",
+    help: 'This could be your signature dish, a secret sauce, or something only you do.',
+    fields: [
+      { name: 'signatureItem', label: 'Star item', placeholder: 'e.g. Smash burger with house chutney', optional: true },
+      { name: 'whyLove', label: 'Why do customers love you?', placeholder: 'e.g. Family recipe, huge portions, open late…', textarea: true, optional: true },
+    ],
+    skip: { label: 'Skip for now', set: {} },
+  },
+  {
+    id: 'goal',
+    type: 'single',
+    kicker: 'Big picture',
+    title: 'What do you want this video to do?',
+    options: [
+      { value: 'More walk-ins', emoji: '🚶', label: 'More walk-ins', sub: 'Bring people through the door' },
+      { value: 'More followers', emoji: '📈', label: 'Grow our page', sub: 'More followers & reach' },
+      { value: 'Promote an offer', emoji: '💸', label: 'Promote an offer', sub: 'Deal, combo, or special' },
+      { value: 'Grand opening', emoji: '🎊', label: 'Grand opening', sub: 'Launch a new spot' },
+      { value: 'Build our brand', emoji: '🏆', label: 'Build our brand', sub: 'Look premium & trusted' },
+      { value: 'More orders', emoji: '🛵', label: 'More orders', sub: 'Online, delivery, catering' },
+    ],
+  },
+  {
+    id: 'vibe',
+    type: 'single',
+    kicker: 'Pick a style',
+    title: 'What should your video feel like?',
+    options: [
+      { value: 'Cinematic & premium', emoji: '🎬', label: 'Cinematic', sub: 'Slow, moody, premium' },
+      { value: 'Fun & trendy', emoji: '😂', label: 'Fun & trendy', sub: 'Memes, trends, humor' },
+      { value: 'Raw street-food', emoji: '🌶️', label: 'Street-food raw', sub: 'Sizzle, flames, real' },
+      { value: 'Warm & family', emoji: '🏡', label: 'Warm & family', sub: 'Heart, story, community' },
+      { value: 'Fast-paced ASMR', emoji: '🎧', label: 'Fast ASMR', sub: 'Quick cuts, crunchy sounds' },
+      { value: 'Surprise me', emoji: '🎲', label: 'Surprise me', sub: 'You pick, you’re the pros' },
+    ],
+  },
+  {
+    id: 'services',
+    type: 'multi',
+    kicker: 'Almost there 🙌',
+    title: 'What do you need help with?',
+    help: 'Pick everything you’re interested in.',
+    options: [
+      { value: 'Reels / short videos', emoji: '🎥', label: 'Reels / short videos' },
+      { value: 'Food review visit', emoji: '🍽️', label: 'Food review visit' },
+      { value: 'Photography', emoji: '📸', label: 'Photography' },
+      { value: 'Social media management', emoji: '📱', label: 'Managing our socials' },
+      { value: 'Meta ads', emoji: '🎯', label: 'Meta ads' },
+      { value: 'Owner interview / podcast', emoji: '🎙️', label: 'Owner interview' },
+      { value: 'Event coverage', emoji: '🎉', label: 'Event coverage' },
+      { value: 'Not sure yet', emoji: '🤔', label: 'Not sure, advise me' },
+    ],
+  },
+  {
+    id: 'timeline',
+    type: 'single',
+    kicker: 'Timing',
+    title: 'When do you want to go live?',
+    options: [
+      { value: 'ASAP', emoji: '⚡', label: 'ASAP!' },
+      { value: 'Within 2 weeks', emoji: '📅', label: 'Within 2 weeks' },
+      { value: 'This month', emoji: '🗓️', label: 'This month' },
+      { value: 'Just exploring', emoji: '👀', label: 'Just exploring' },
+    ],
+  },
+  {
+    id: 'contact',
+    type: 'fields',
+    kicker: 'Last one! 🎉',
+    title: 'Where should we send your video plan?',
+    fields: [
+      { name: 'contactName', label: 'Your name', placeholder: 'First name is fine', required: true, autocomplete: 'name' },
+      { name: 'phone', label: 'Phone / WhatsApp', placeholder: '(214) 555-0123', type: 'tel', required: true, autocomplete: 'tel', validate: 'phone' },
+      { name: 'email', label: 'Email', placeholder: 'you@business.com', type: 'email', optional: true, autocomplete: 'email', validate: 'email' },
+      { name: 'notes', label: 'Anything else?', placeholder: 'Ideas, dates, questions…', textarea: true, optional: true },
+    ],
+    chips: {
+      name: 'contactMethod',
+      label: 'Best way to reach you',
+      options: ['WhatsApp', 'Call', 'Text', 'Email', 'Instagram DM'],
+    },
+    submit: true,
+  },
+];
+
+const CHEERS = ['Nice! 🔥', 'Love it 😍', 'Ooh, tasty 🤤', 'Great pick ✨', 'Yesss 🙌', 'Chef’s kiss 👌'];
+
+// ---------------------------------------------------------------------------
+const quizBody = document.getElementById('quizBody');
+const quizCard = document.getElementById('quiz');
+const progressBar = document.getElementById('quizProgress');
+const quizCount = document.getElementById('quizCount');
+const backBtn = document.getElementById('quizBack');
 const resumeNotice = document.getElementById('resumeNotice');
-let currentStep = 0;
+
+let answers = {};
+let index = 0;
+let finished = false;
+
+const esc = (s) =>
+  String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function isValidPhone(phone) {
   const digits = String(phone || '').replace(/\D/g, '');
   return digits.length >= 10 && digits.length <= 15;
 }
-
 function isValidEmail(email) {
-  const value = String(email || '').trim();
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) && !value.includes('..');
+  const v = String(email || '').trim();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) && !v.includes('..');
 }
 
-function clearFieldState(field) {
-  const wrapper = field.closest('label') || field.parentElement;
-  wrapper.classList.remove('error');
-  field.setCustomValidity('');
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ answers, index }));
 }
 
-function setFieldError(field, message) {
-  const wrapper = field.closest('label') || field.parentElement;
-  wrapper.classList.add('error');
-  field.setCustomValidity(message);
+function cheer(text) {
+  quizCard.querySelectorAll('.cheer').forEach((c) => c.remove());
+  const el = document.createElement('div');
+  el.className = 'cheer';
+  el.textContent = text || CHEERS[Math.floor(Math.random() * CHEERS.length)];
+  quizCard.appendChild(el);
+  setTimeout(() => el.remove(), 1700);
 }
 
-function setGroupError(step, name, hasError) {
-  const group = step.querySelector(`input[name="${name}"]`)?.closest('.choice-grid');
-  if (group) {
-    group.classList.toggle('error', hasError);
+function updateChrome() {
+  const pct = (index / QUESTIONS.length) * 100;
+  progressBar.style.width = `${finished ? 100 : pct}%`;
+  quizCount.textContent = finished ? 'Done!' : `${index + 1} / ${QUESTIONS.length}`;
+  backBtn.disabled = index === 0 || finished;
+}
+
+function render() {
+  updateChrome();
+  const q = QUESTIONS[index];
+  const title = typeof q.title === 'function' ? q.title(answers) : q.title;
+  let html = `<div class="q">`;
+  html += `<p class="q-kicker">${esc(q.kicker || '')}</p><h3 class="q-title">${esc(title)}</h3>`;
+  html += q.help ? `<p class="q-help">${esc(q.help)}</p>` : `<div style="height:14px"></div>`;
+
+  if (q.type === 'single' || q.type === 'multi') {
+    const selected = q.type === 'multi' ? answers[q.id] || [] : [answers[q.id]];
+    html += `<div class="opts" role="${q.type === 'single' ? 'radiogroup' : 'group'}">`;
+    q.options.forEach((o) => {
+      const on = selected.includes(o.value);
+      html += `<button type="button" class="opt${on ? ' selected' : ''}" data-value="${esc(o.value)}" aria-pressed="${on}">
+        <span class="emoji">${o.emoji}</span><span>${esc(o.label)}${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span></button>`;
+    });
+    html += `</div>`;
   }
+
+  if (q.type === 'fields') {
+    html += `<div class="fields${q.twoCol ? ' two' : ''}">`;
+    q.fields.forEach((f) => {
+      const val = esc(answers[f.name] && answers[f.name] !== 'None yet' ? answers[f.name] : '');
+      const tag = f.optional ? ' <span class="opt-tag">(optional)</span>' : '';
+      const attrs = `name="${f.name}" id="f-${f.name}" placeholder="${esc(f.placeholder || '')}" ${f.autocomplete ? `autocomplete="${f.autocomplete}"` : ''}`;
+      const input = f.textarea
+        ? `<textarea ${attrs} rows="3">${val}</textarea>`
+        : `<input type="${f.type || 'text'}" ${attrs} value="${val}" ${f.type === 'tel' ? 'inputmode="tel"' : ''} />`;
+      html += `<label class="field" for="f-${f.name}">${esc(f.label)}${tag}
+        ${f.prefix ? `<div class="input-prefix"><span>${f.prefix}</span>${input}</div>` : input}
+        <span class="err" data-err="${f.name}"></span></label>`;
+    });
+    html += `</div>`;
+    if (q.chips) {
+      const cur = answers[q.chips.name];
+      html += `<p class="q-help" style="margin:18px 0 10px;font-weight:600;color:var(--text)">${esc(q.chips.label)}</p><div class="chips">`;
+      q.chips.options.forEach((c) => {
+        html += `<button type="button" class="chip${cur === c ? ' selected' : ''}" data-chip="${esc(c)}" aria-pressed="${cur === c}">${esc(c)}</button>`;
+      });
+      html += `</div>`;
+    }
+  }
+
+  html += `<div class="q-error" id="qError"></div><div class="q-actions">`;
+  if (q.type !== 'single') {
+    html += `<button type="button" class="btn btn-primary" id="nextBtn">${q.submit ? 'Get my video plan 🎬' : 'Continue →'}</button>`;
+    if (q.type === 'fields') html += `<span class="q-hint">or press <kbd>Enter ↵</kbd></span>`;
+  }
+  if (q.skip) html += `<button type="button" class="btn btn-link" id="skipBtn">${esc(q.skip.label)}</button>`;
+  html += `</div></div>`;
+
+  quizBody.innerHTML = html;
+  bind(q);
 }
 
-function updateProgress() {
-  const progress = ((currentStep + 1) / steps.length) * 100;
-  progressBar.style.width = `${progress}%`;
-}
+function bind(q) {
+  const err = document.getElementById('qError');
 
-function showStep(index) {
-  steps.forEach((step, i) => {
-    step.classList.toggle('active', i === index);
-  });
-  currentStep = index;
-  updateProgress();
-}
-
-function validateCurrentStep() {
-  const current = steps[currentStep];
-  let isValid = true;
-
-  current.querySelectorAll('input, select, textarea').forEach(clearFieldState);
-  current.querySelectorAll('.choice-grid').forEach((group) => group.classList.remove('error'));
-
-  if (currentStep === 0) {
-    const requiredFields = current.querySelectorAll('input[required], textarea[required]');
-    requiredFields.forEach((field) => {
-      const value = field.value.trim();
-      if (!value) {
-        setFieldError(field, 'This field is required.');
-        isValid = false;
-        return;
-      }
-
-      if (field.name === 'phone' && !isValidPhone(value)) {
-        setFieldError(field, 'Please enter a valid phone number with at least 10 digits.');
-        isValid = false;
-      }
-
-      if (field.name === 'email' && !isValidEmail(value)) {
-        setFieldError(field, 'Please enter a valid email address.');
-        isValid = false;
+  quizBody.querySelectorAll('.opt').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const v = btn.dataset.value;
+      err.textContent = '';
+      if (q.type === 'single') {
+        answers[q.id] = v;
+        quizBody.querySelectorAll('.opt').forEach((b) => {
+          b.classList.toggle('selected', b === btn);
+          b.setAttribute('aria-pressed', b === btn);
+        });
+        btn.classList.add('pop');
+        save();
+        setTimeout(() => go(1, true), 380);
+      } else {
+        const list = new Set(answers[q.id] || []);
+        list.has(v) ? list.delete(v) : list.add(v);
+        answers[q.id] = [...list];
+        btn.classList.toggle('selected');
+        btn.setAttribute('aria-pressed', list.has(v));
+        save();
       }
     });
+  });
+
+  quizBody.querySelectorAll('.chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      answers[q.chips.name] = chip.dataset.chip;
+      quizBody.querySelectorAll('.chip').forEach((c) => {
+        c.classList.toggle('selected', c === chip);
+        c.setAttribute('aria-pressed', c === chip);
+      });
+      save();
+    });
+  });
+
+  quizBody.querySelectorAll('input, textarea').forEach((el) => {
+    el.addEventListener('input', () => {
+      answers[el.name] = el.value.trim();
+      el.closest('.field').classList.remove('error');
+      quizBody.querySelector(`[data-err="${el.name}"]`).textContent = '';
+      save();
+    });
+    if (el.tagName === 'INPUT') {
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          next();
+        }
+      });
+    }
+  });
+
+  document.getElementById('nextBtn')?.addEventListener('click', next);
+  document.getElementById('skipBtn')?.addEventListener('click', () => {
+    Object.assign(answers, q.skip.set);
+    save();
+    go(1);
+  });
+
+  // focus first input (but don't yank the page on initial load)
+  if (quizBody.dataset.focus === '1') {
+    const first = quizBody.querySelector('input, textarea');
+    first?.focus({ preventScroll: true });
   }
+  quizBody.dataset.focus = '1';
+}
 
-  if (currentStep === 1) {
-    const serviceSelected = current.querySelector('input[name="services"]:checked');
-    const businessTypeSelected = current.querySelector('input[name="businessType"]:checked');
-
-    if (!serviceSelected) {
-      setGroupError(current, 'services', true);
-      isValid = false;
-    }
-
-    if (!businessTypeSelected) {
-      setGroupError(current, 'businessType', true);
-      isValid = false;
-    }
-  }
-
-  if (currentStep === 2) {
-    const contactMethodSelected = current.querySelector('input[name="contactMethod"]:checked');
-    if (!contactMethodSelected) {
-      setGroupError(current, 'contactMethod', true);
-      isValid = false;
-    }
-  }
-
-  if (currentStep === 3) {
-    const consent = current.querySelector('input[name="consent"]');
-    if (consent && !consent.checked) {
-      setFieldError(consent, 'Please agree before submitting.');
-      isValid = false;
-    }
-  }
-
-  if (!isValid) {
-    const firstInvalid = current.querySelector('.error input, .choice-grid.error input, input:invalid');
-    if (firstInvalid && typeof firstInvalid.focus === 'function') {
-      firstInvalid.focus();
-    }
+function validate(q) {
+  const err = document.getElementById('qError');
+  if (q.type === 'multi' && !(answers[q.id] || []).length) {
+    err.textContent = 'Pick at least one 👆';
     return false;
   }
+  if (q.type !== 'fields') return true;
 
-  return true;
-}
-
-function collectFormData() {
-  const data = Object.fromEntries(new FormData(form).entries());
-  data.services = Array.from(form.querySelectorAll('input[name="services"]:checked')).map((box) => box.value);
-  data.submittedAt = new Date().toISOString();
-  data.leadScore = calculateLeadScore(data);
-  data.recommendation = getRecommendation(data);
-  return data;
-}
-
-function calculateLeadScore(data) {
-  const services = Array.isArray(data.services) ? data.services : [];
-  let score = 28;
-
-  if (data.businessName) score += 12;
-  if (data.contactName) score += 8;
-  if (isValidPhone(data.phone)) score += 15;
-  if (isValidEmail(data.email)) score += 15;
-  if (data.businessType) score += 10;
-  if (services.length) score += Math.min(services.length * 6, 18);
-  if (data.notes) score += 5;
-  if (data.contactTime) score += 3;
-
-  return Math.min(score, 100);
-}
-
-function getRecommendation(data) {
-  const services = Array.isArray(data.services) ? data.services : [];
-  const serviceCount = services.length;
-
-  if (serviceCount >= 4) {
-    return 'Full-service recommendation: content, campaigns, and ongoing social support for steady growth.';
-  }
-
-  if (serviceCount >= 2) {
-    return 'Growth recommendation: a solid mix of content, social, and local promotion.';
-  }
-
-  return 'Starter recommendation: we can begin with one clear service and build from there.';
-}
-
-function saveProgress() {
-  const payload = collectFormData();
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-}
-
-function restoreProgress() {
-  const stored = localStorage.getItem(STORAGE_KEY);
-  if (!stored) return;
-
-  try {
-    const data = JSON.parse(stored);
-    Object.entries(data).forEach(([key, value]) => {
-      if (key === 'services') return;
-      const fields = form.querySelectorAll(`[name="${key}"]`);
-      if (!fields.length) return;
-
-      const first = fields[0];
-      if (first.type === 'radio') {
-        fields.forEach((radio) => {
-          radio.checked = radio.value === value;
-        });
-      } else if (first.type === 'checkbox') {
-        fields.forEach((checkbox) => {
-          checkbox.checked = Boolean(value);
-        });
-      } else {
-        first.value = value;
-      }
-    });
-
-    if (Array.isArray(data.services)) {
-      data.services.forEach((service) => {
-        const checkbox = form.querySelector(`input[name="services"][value="${service}"]`);
-        if (checkbox) checkbox.checked = true;
-      });
+  let ok = true;
+  q.fields.forEach((f) => {
+    const el = quizBody.querySelector(`[name="${f.name}"]`);
+    const v = el.value.trim();
+    answers[f.name] = f.prefix ? v.replace(/^@+/, '') : v;
+    let msg = '';
+    if (f.required && !v) msg = 'We need this one 🙏';
+    else if (v && f.validate === 'phone' && !isValidPhone(v)) msg = 'Please enter a valid phone number (10+ digits).';
+    else if (v && f.validate === 'email' && !isValidEmail(v)) msg = 'Please double-check this email.';
+    if (msg) {
+      ok = false;
+      el.closest('.field').classList.add('error');
+      quizBody.querySelector(`[data-err="${f.name}"]`).textContent = msg;
     }
-
-    resumeNotice.innerHTML = 'A saved draft was found. <button type="button" id="resumeBtn">Resume it</button>';
-    resumeNotice.classList.remove('hidden');
-    document.getElementById('resumeBtn').addEventListener('click', () => {
-      resumeNotice.classList.add('hidden');
-      showStep(0);
-    });
-  } catch (error) {
-    console.error('Unable to restore saved form', error);
-  }
-}
-
-function toggleConditionalFields() {
-  return;
-}
-
-function showThankYou(data) {
-  const services = Array.isArray(data.services) ? data.services : [];
-  form.classList.add('hidden');
-  thankYou.classList.remove('hidden');
-  thankYou.innerHTML = `
-    <h3>Thank you, ${data.contactName || data.businessName || 'friend'}.</h3>
-    <p>Your inquiry has been captured and we will review it shortly.</p>
-    <p><strong>Services:</strong> ${services.length ? services.join(', ') : 'Not specified'}</p>
-    <p><strong>Lead score:</strong> ${data.leadScore}/100</p>
-    <p><strong>Recommendation:</strong> ${data.recommendation}</p>
-    <p>We will contact you at ${data.phone || data.email || 'your preferred contact point'} soon.</p>
-  `;
-}
-
-function validateAllContactFields() {
-  const phone = form.querySelector('[name="phone"]');
-  const email = form.querySelector('[name="email"]');
-
-  if (phone) {
-    const value = phone.value.trim();
-    clearFieldState(phone);
-    if (!value) {
-      setFieldError(phone, 'Phone number is required.');
-      return false;
-    }
-    if (!isValidPhone(value)) {
-      setFieldError(phone, 'Please enter a valid phone number with at least 10 digits.');
-      return false;
-    }
-  }
-
-  if (email) {
-    const value = email.value.trim();
-    clearFieldState(email);
-    if (!value) {
-      setFieldError(email, 'Email is required.');
-      return false;
-    }
-    if (!isValidEmail(value)) {
-      setFieldError(email, 'Please enter a valid email address.');
-      return false;
-    }
-  }
-
-  return true;
-}
-
-steps.forEach((step, index) => {
-  step.querySelectorAll('input, select, textarea').forEach((field) => {
-    field.addEventListener('input', saveProgress);
-    field.addEventListener('change', () => {
-      saveProgress();
-      toggleConditionalFields();
-    });
   });
-});
+  if (!ok) quizBody.querySelector('.field.error input, .field.error textarea')?.focus();
+  save();
+  return ok;
+}
 
-form.querySelectorAll('[name="phone"], [name="email"]').forEach((field) => {
-  field.addEventListener('blur', () => {
-    validateAllContactFields();
-  });
-});
+function next() {
+  const q = QUESTIONS[index];
+  if (!validate(q)) return;
+  if (q.submit) return submit();
+  go(1, true);
+}
 
-document.querySelectorAll('.next').forEach((button) => {
-  button.addEventListener('click', () => {
-    if (!validateCurrentStep()) return;
-    showStep(Math.min(currentStep + 1, steps.length - 1));
-  });
-});
+function go(delta, withCheer) {
+  const target = index + delta;
+  if (target < 0 || target >= QUESTIONS.length) return;
+  const current = quizBody.querySelector('.q');
+  current?.classList.add('leaving');
+  setTimeout(() => {
+    index = target;
+    save();
+    render();
+    if (withCheer) {
+      const half = index === Math.floor(QUESTIONS.length / 2);
+      cheer(half ? 'Halfway there! 🙌' : undefined);
+    }
+  }, 180);
+}
 
-document.querySelectorAll('.prev').forEach((button) => {
-  button.addEventListener('click', () => {
-    showStep(Math.max(currentStep - 1, 0));
-  });
-});
+// ---------------------------------------------------------------------------
+// Lead scoring + a simple auto-generated video idea for the brief
+// ---------------------------------------------------------------------------
+function leadScore(a) {
+  let s = 20;
+  if (a.businessName) s += 10;
+  if (a.instagram && a.instagram !== 'None yet') s += 10;
+  if (isValidPhone(a.phone)) s += 15;
+  if (isValidEmail(a.email)) s += 10;
+  if (a.signatureItem) s += 5;
+  if (a.whyLove) s += 5;
+  s += Math.min((a.services || []).filter((x) => x !== 'Not sure yet').length * 5, 15);
+  s += { ASAP: 10, 'Within 2 weeks': 8, 'This month': 5, 'Just exploring': 0 }[a.timeline] || 0;
+  return Math.min(s, 100);
+}
 
-form.addEventListener('submit', async (event) => {
-  event.preventDefault();
+function packageFor(a) {
+  const n = (a.services || []).length;
+  if (n >= 4 || (a.services || []).includes('Social media management')) return 'Full Growth: monthly content, socials & ads';
+  if (n >= 2) return 'Growth Boost: video + promotion bundle';
+  return 'Starter: one hero video to kick things off';
+}
 
-  if (!validateAllContactFields()) return;
-  if (!validateCurrentStep()) return;
+function videoIdea(a) {
+  const star = a.signatureItem || (a.highlights || [])[0] || 'your best dish';
+  const vibes = {
+    'Cinematic & premium': `a slow-motion cinematic reel of ${star}, with moody lighting and a premium finish`,
+    'Fun & trendy': `a trending-audio reel with a funny hook, ending on a close-up of ${star}`,
+    'Raw street-food': `a sizzling, no-filter street-food reel: flames, sauce drips and ${star} up close`,
+    'Warm & family': `a heartfelt story reel: the owner, the family recipe and ${star}`,
+    'Fast-paced ASMR': `a 15-second ASMR reel with quick cuts, crunchy sounds and ${star}`,
+  };
+  const base = vibes[a.vibe] || `a scroll-stopping reel built around ${star}`;
+  const goals = {
+    'More walk-ins': 'ending with your location and a reason to visit this week',
+    'More followers': 'with a hook designed for shares and saves',
+    'Promote an offer': 'with the offer front-and-center and a clear call to action',
+    'Grand opening': 'building hype for the opening day',
+    'Build our brand': 'positioning you as the go-to spot in town',
+    'More orders': 'with a clear order-now call to action',
+  };
+  return `${base}, ${goals[a.goal] || 'made to get people talking'}.`;
+}
 
-  const payload = collectFormData();
-  saveProgress();
+async function submit() {
+  const btn = document.getElementById('nextBtn');
+  btn.disabled = true;
+  btn.textContent = 'Sending… 🚀';
 
-  try {
-    const endpoint = window.FORM_CONFIG?.apiUrl || '';
-    if (endpoint) {
-      await fetch(endpoint, {
+  const payload = {
+    ...answers,
+    highlights: answers.highlights || [],
+    services: answers.services || [],
+    leadScore: leadScore(answers),
+    recommendation: packageFor(answers),
+    videoIdea: videoIdea(answers),
+    submittedAt: new Date().toISOString(),
+    source: document.referrer.includes('instagram') ? 'Instagram' : 'Website',
+  };
+
+  let sent = true;
+  const endpoint = window.FORM_CONFIG?.apiUrl;
+  if (endpoint) {
+    try {
+      const res = await fetch(endpoint, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(payload)
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
       });
-    } else {
-      console.info('No submission endpoint configured yet.');
+      sent = res.ok;
+    } catch (e) {
+      console.error('Submission failed', e);
+      sent = false;
     }
-  } catch (error) {
-    console.error('Lead submission failed', error);
   }
 
   localStorage.removeItem(STORAGE_KEY);
-  showThankYou(payload);
-});
+  finished = true;
+  showDone(payload, sent);
+}
 
-showStep(0);
-updateProgress();
-toggleConditionalFields();
-restoreProgress();
+function showDone(p, sent) {
+  updateChrome();
+  const row = (k, v) => (v && (!Array.isArray(v) || v.length) ? `<div class="brief-row"><dt>${k}</dt><dd>${esc(Array.isArray(v) ? v.join(', ') : v)}</dd></div>` : '');
+  quizBody.innerHTML = `
+    <div class="q done">
+      <div class="done-emoji">🎉</div>
+      <h3 class="q-title">You're all set, ${esc(p.contactName || 'friend')}!</h3>
+      <p class="q-help">We'll check out ${p.instagram && p.instagram !== 'None yet' ? '@' + esc(p.instagram) : 'your business'} and reach out
+        ${p.contactMethod ? 'by ' + esc(p.contactMethod) : 'soon'} with your video plan.</p>
+      <div class="brief-card">
+        <h3>📝 Your video brief</h3>
+        <dl style="margin:0">
+          ${row('Business', [p.businessName, p.businessType].filter(Boolean).join(' · '))}
+          ${row('Location', p.location)}
+          ${row('Instagram', p.instagram && p.instagram !== 'None yet' ? '@' + p.instagram : p.instagram)}
+          ${row('Show off', p.highlights)}
+          ${row('Star item', p.signatureItem)}
+          ${row('Goal', p.goal)}
+          ${row('Style', p.vibe)}
+          ${row('Services', p.services)}
+          ${row('Timeline', p.timeline)}
+        </dl>
+        <div class="idea"><strong>💡 First idea:</strong> ${esc(p.videoIdea)}</div>
+      </div>
+      ${sent ? '' : `<p class="q-error">Hmm, we couldn't send that automatically. Please <a href="mailto:sale@halalfoodistan.com?subject=Video%20plan%20for%20${encodeURIComponent(p.businessName || '')}">email us</a> or DM us on Instagram so we don't miss you.</p>`}
+      <div class="q-actions" style="justify-content:center">
+        <a class="btn btn-primary" href="https://www.instagram.com/halal_foodistan/" target="_blank" rel="noreferrer">Follow @halal_foodistan</a>
+        <button type="button" class="btn btn-ghost" id="restartBtn">Start a new brief</button>
+      </div>
+    </div>`;
+  confetti();
+  document.getElementById('restartBtn').addEventListener('click', () => {
+    answers = {};
+    index = 0;
+    finished = false;
+    render();
+  });
+}
+
+function confetti() {
+  const wrap = document.createElement('div');
+  wrap.className = 'confetti';
+  const colors = ['#f4c542', '#ffe36b', '#ffffff', '#ff9f43', '#b88709'];
+  for (let i = 0; i < 60; i++) {
+    const c = document.createElement('i');
+    c.style.left = Math.random() * 100 + '%';
+    c.style.background = colors[i % colors.length];
+    c.style.animationDelay = Math.random() * 0.6 + 's';
+    c.style.transform = `rotate(${Math.random() * 360}deg)`;
+    wrap.appendChild(c);
+  }
+  quizCard.appendChild(wrap);
+  setTimeout(() => wrap.remove(), 3500);
+}
+
+// ---------------------------------------------------------------------------
+backBtn.addEventListener('click', () => go(-1));
+
+function init() {
+  document.getElementById('year').textContent = new Date().getFullYear();
+  quizBody.dataset.focus = '0';
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    if (saved && saved.answers && Object.keys(saved.answers).length) {
+      resumeNotice.innerHTML = `<span>👋 Welcome back! Pick up where you left off?</span>
+        <div><button type="button" class="btn btn-primary btn-sm" id="resumeBtn">Continue</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="startOverBtn">Start over</button></div>`;
+      resumeNotice.classList.remove('hidden');
+      document.getElementById('resumeBtn').addEventListener('click', () => {
+        answers = saved.answers;
+        index = Math.min(saved.index || 0, QUESTIONS.length - 1);
+        resumeNotice.classList.add('hidden');
+        render();
+      });
+      document.getElementById('startOverBtn').addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEY);
+        resumeNotice.classList.add('hidden');
+      });
+    }
+  } catch (e) {
+    localStorage.removeItem(STORAGE_KEY);
+  }
+  render();
+}
+
+init();

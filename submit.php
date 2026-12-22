@@ -10,35 +10,59 @@ if (!is_array($data)) {
     exit;
 }
 
-$to = 'sale@halalfoodistan.com';
-$subject = 'New Halal Foodistan Lead - ' . ($data['businessName'] ?? 'Unknown Business');
-$body = [];
-$body[] = 'New lead submitted from the Halal Foodistan inquiry form.';
-$body[] = '';
-$body[] = 'Business: ' . ($data['businessName'] ?? '');
-$body[] = 'Name: ' . ($data['contactName'] ?? '');
-$body[] = 'Phone: ' . ($data['phone'] ?? '');
-$body[] = 'Email: ' . ($data['email'] ?? '');
-$body[] = 'Instagram: ' . ($data['instagram'] ?? '');
-$body[] = 'Business Type: ' . ($data['businessType'] ?? '');
-$body[] = 'Services: ' . (isset($data['services']) && is_array($data['services']) ? implode(', ', $data['services']) : '');
-$body[] = 'Contact Method: ' . ($data['contactMethod'] ?? '');
-$body[] = 'Best Time: ' . ($data['contactTime'] ?? '');
-$body[] = 'Lead Score: ' . ($data['leadScore'] ?? '');
-$body[] = 'Recommendation: ' . ($data['recommendation'] ?? '');
-$body[] = 'Notes: ' . ($data['notes'] ?? '');
-$body[] = 'Additional Notes: ' . ($data['additionalNotes'] ?? '');
-$body[] = 'Submitted: ' . ($data['submittedAt'] ?? date('c'));
+function field($data, $key) {
+    $value = $data[$key] ?? '';
+    if (is_array($value)) {
+        $value = implode(', ', $value);
+    }
+    // strip newlines from header-sensitive values and trim
+    return trim(strip_tags((string) $value));
+}
 
-$headers = [];
-$headers[] = 'From: no-reply@halalfoodistan.com';
-$headers[] = 'Reply-To: ' . ($data['email'] ?? 'no-reply@halalfoodistan.com');
-$headers[] = 'Content-Type: text/plain; charset=UTF-8';
+$to = 'sale@halalfoodistan.com';
+$business = field($data, 'businessName') ?: 'Unknown Business';
+$subject = 'New Video Brief - ' . preg_replace('/[\r\n]+/', ' ', $business);
+
+$rows = [
+    'Business'         => 'businessName',
+    'Business Type'    => 'businessType',
+    'Location'         => 'location',
+    'Instagram'        => 'instagram',
+    'Show Off'         => 'highlights',
+    'Star Item'        => 'signatureItem',
+    'Why Customers Love Them' => 'whyLove',
+    'Goal'             => 'goal',
+    'Video Style'      => 'vibe',
+    'Services'         => 'services',
+    'Timeline'         => 'timeline',
+    'Contact Name'     => 'contactName',
+    'Phone'            => 'phone',
+    'Email'            => 'email',
+    'Preferred Contact'=> 'contactMethod',
+    'Notes'            => 'notes',
+    'Lead Score'       => 'leadScore',
+    'Package'          => 'recommendation',
+    'Video Idea'       => 'videoIdea',
+    'Source'           => 'source',
+    'Submitted'        => 'submittedAt',
+];
+
+$body = ['New video brief from the Halal Foodistan website.', ''];
+foreach ($rows as $label => $key) {
+    $body[] = $label . ': ' . field($data, $key);
+}
+
+$replyTo = filter_var($data['email'] ?? '', FILTER_VALIDATE_EMAIL) ?: 'no-reply@halalfoodistan.com';
+$headers = [
+    'From: no-reply@halalfoodistan.com',
+    'Reply-To: ' . $replyTo,
+    'Content-Type: text/plain; charset=UTF-8',
+];
 
 $mailSent = mail($to, $subject, implode("\n", $body), implode("\r\n", $headers));
 
 if ($mailSent) {
-    echo json_encode(['ok' => true, 'message' => 'Lead submitted successfully']);
+    echo json_encode(['ok' => true, 'message' => 'Brief submitted successfully']);
 } else {
     http_response_code(500);
     echo json_encode(['ok' => false, 'error' => 'Email delivery failed']);

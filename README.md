@@ -1,11 +1,14 @@
-# Halal Foodistan Lead Capture Project
+# Halal Foodistan – One-Page Site & Video Brief
 
-This project is a polished lead-capture website for Halal Foodistan. It includes:
+A one-page website for Halal Foodistan's Instagram audience. It includes:
 
-- A premium multi-step questionnaire
-- Progress saving in the browser
-- Lead scoring and package recommendations
-- A Google Apps Script backend template for Google Sheets + Gmail
+- Hero, services and "how it works" sections explaining what we do
+- A fun, one-question-at-a-time questionnaire (mostly taps) that collects a video brief:
+  business type, name, Instagram, what to highlight, star item, goal, video style, services, timeline, contact
+- Auto-saved progress, lead scoring, package suggestion and an auto-generated first video idea
+- `submit.php` (GoDaddy email) and `apps-script/Code.gs` (Google Sheets + Gmail) backends
+
+To change the questions, edit the `QUESTIONS` array at the top of `script.js`.
 
 ## Run locally
 
