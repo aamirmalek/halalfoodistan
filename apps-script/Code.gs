@@ -1,5 +1,6 @@
 // Halal Foodistan – video brief backend (Google Sheets + Gmail)
-// Script properties: SHEET_ID (required), EMAIL_TO (optional)
+// Script properties: SHEET_ID (required), SHARED_SECRET (required, same as $SHEETS_SECRET in submit.php),
+// EMAIL_TO (optional; set to "none" when submit.php already emails you)
 
 const COLUMNS = [
   ['Submitted At', 'submittedAt'],
@@ -27,19 +28,27 @@ const COLUMNS = [
 
 function val(payload, key) {
   const v = payload[key];
-  if (Array.isArray(v)) return v.join(', ');
-  return v === undefined || v === null ? '' : String(v);
+  let s = Array.isArray(v) ? v.join(', ') : v === undefined || v === null ? '' : String(v);
+  s = s.slice(0, 1000);
+  // Stop spreadsheet formula injection (e.g. "=IMPORTXML(...)")
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return s;
 }
 
 function doPost(e) {
   try {
     const payload = typeof e.postData.contents === 'string' ? JSON.parse(e.postData.contents) : {};
+    const secret = PropertiesService.getScriptProperties().getProperty('SHARED_SECRET');
+    if (!secret || payload.secret !== secret) {
+      return json({ ok: false, error: 'Unauthorized' });
+    }
+    delete payload.secret;
     if (!payload.submittedAt) payload.submittedAt = new Date().toISOString();
     getSheet().appendRow(COLUMNS.map(([, key]) => val(payload, key)));
     sendEmail(payload);
     return json({ ok: true, message: 'Brief saved' });
   } catch (error) {
-    return json({ ok: false, error: error.toString() });
+    return json({ ok: false, error: 'Server error' });
   }
 }
 

@@ -427,6 +427,8 @@ async function submit() {
     videoIdea: videoIdea(answers),
     submittedAt: new Date().toISOString(),
     source: /instagram/i.test(document.referrer) ? 'Instagram' : /tiktok/i.test(document.referrer) ? 'TikTok' : /youtube|youtu\.be/i.test(document.referrer) ? 'YouTube' : 'Website',
+    elapsedMs: Date.now() - startedAt,
+    company_website: '',
   };
 
   let sent = true;
