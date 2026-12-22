@@ -68,6 +68,7 @@ function getSheet() {
 
 function sendEmail(payload) {
   const recipient = PropertiesService.getScriptProperties().getProperty('EMAIL_TO') || 'info@halalfoodistan.com';
+  if (recipient.toLowerCase() === 'none') return;
   const subject = `New Video Brief - ${payload.businessName || 'Unknown Business'}`;
   const body = ['New video brief from the Halal Foodistan website.', '']
     .concat(COLUMNS.map(([label, key]) => `${label}: ${val(payload, key)}`))
