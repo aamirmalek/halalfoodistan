@@ -86,7 +86,7 @@ function field($data, $key) {
     return trim((string) $value);
 }
 
-$to = 'info@halalfoodistan.com';
+$to = 'info@halalfoodistan.com, sales@halalfoodistan.net';
 $business = field($data, 'businessName') ?: 'Unknown Business';
 $subject = 'New Video Brief - ' . preg_replace('/[\r\n]+/', ' ', $business);
 
