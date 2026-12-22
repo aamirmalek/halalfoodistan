@@ -1,0 +1,44 @@
+rules_version = '2';
+
+// Assumed Data Model:
+//   Collection briefs (ID: auto-generated) ->
+//     fields: businessType (string, <= 100), businessName (string, required, <= 200),
+//             location (string, <= 200), instagram (string, <= 100),
+//             highlights (list, <= 12), signatureItem (string, <= 300),
+//             whyLove (string, <= 1000), goal (string, <= 100), vibe (string, <= 100),
+//             services (list, <= 12), timeline (string, <= 100),
+//             contactName (string, required, <= 200), phone (string, required, <= 40),
+//             email (string, <= 320), contactMethod (string, <= 50),
+//             notes (string, <= 1000), leadScore (number, 0..100),
+//             recommendation (string, <= 300), videoIdea (string, <= 500),
+//             source (string, <= 50), submittedAt (string, required, <= 50),
+//             createdAt (timestamp)
+//
+// Access Matrix:
+//   Collection briefs ->
+//     get, list: admin only (mr.aamirmalek@gmail.com with verified email)
+//     create, update, delete: denied from client SDK (server-owned via firebase-admin in server.js)
+//   All other paths -> denied by default
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'mr.aamirmalek@gmail.com';
+    }
+
+    match /briefs/{briefId} {
+      allow get, list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

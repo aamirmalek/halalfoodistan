@@ -1,0 +1,14 @@
+{
+  "name": "halal-foodistan",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Halal Foodistan one-page site and video brief questionnaire",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "firebase-admin": "^13.2.0"
+  }
+}

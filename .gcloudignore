@@ -1,0 +1,16 @@
+.git/
+.gitignore
+.env*
+.codex/
+scripts/
+submit.php
+apps-script/
+README.md
+500207708_18060617588274777_7337297484748316756_n.jpg
+node_modules/.cache/
+.cache/
+.turbo/
+coverage/
+*.map
+*.d.ts
+*.tsbuildinfo

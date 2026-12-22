@@ -1,0 +1,39 @@
+{
+  "entities": {
+    "VideoBrief": {
+      "title": "Video Brief",
+      "description": "A lead questionnaire submission from a restaurant or local business",
+      "type": "object",
+      "properties": {
+        "businessType": { "type": "string", "maxLength": 100 },
+        "businessName": { "type": "string", "maxLength": 200 },
+        "location": { "type": "string", "maxLength": 200 },
+        "instagram": { "type": "string", "maxLength": 100 },
+        "highlights": { "type": "array", "items": { "type": "string", "maxLength": 100 }, "maxItems": 12 },
+        "signatureItem": { "type": "string", "maxLength": 300 },
+        "whyLove": { "type": "string", "maxLength": 1000 },
+        "goal": { "type": "string", "maxLength": 100 },
+        "vibe": { "type": "string", "maxLength": 100 },
+        "services": { "type": "array", "items": { "type": "string", "maxLength": 100 }, "maxItems": 12 },
+        "timeline": { "type": "string", "maxLength": 100 },
+        "contactName": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 320 },
+        "contactMethod": { "type": "string", "maxLength": 50 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "leadScore": { "type": "number", "minimum": 0, "maximum": 100 },
+        "recommendation": { "type": "string", "maxLength": 300 },
+        "videoIdea": { "type": "string", "maxLength": 500 },
+        "source": { "type": "string", "maxLength": 50 },
+        "submittedAt": { "type": "string", "maxLength": 50 }
+      },
+      "required": ["businessName", "contactName", "phone", "submittedAt"]
+    }
+  },
+  "firestore": {
+    "/briefs/{briefId}": {
+      "schema": "VideoBrief",
+      "description": "Server-owned collection of submitted business video briefs; written only by the backend API and readable only by the site admin."
+    }
+  }
+}
